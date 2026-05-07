@@ -1,13 +1,18 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 
-// Create a Supabase admin client to bypass RLS for server-to-server operations
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
 export async function POST(request: Request) {
+  // Create a Supabase admin client inside the handler to avoid build-time errors
+  const supabaseAdmin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL || '',
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || ''
+  );
+
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || (!process.env.SUPABASE_SERVICE_ROLE_KEY && !process.env.SUPABASE_SECRET_KEY)) {
+    console.error('Missing Supabase environment variables');
+    return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+  }
+
   try {
     // 1. Verify Authentication
     const authHeader = request.headers.get('authorization');
@@ -30,7 +35,7 @@ export async function POST(request: Request) {
 
     // 3. Prevent duplicate scans (within 1 minute)
     const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
-    
+
     const { data: recentScans, error: recentError } = await supabaseAdmin
       .from('attendance')
       .select('id')
@@ -55,7 +60,7 @@ export async function POST(request: Request) {
           scan_time: timestamp || new Date().toISOString(),
           status: 'duplicate',
         });
-        
+
       if (insertError) console.error('Insert duplicate error:', insertError);
 
       return NextResponse.json(

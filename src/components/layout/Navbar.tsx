@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Activity, Clock, Users, History } from 'lucide-react';
+import { Activity, Clock, History } from 'lucide-react';
 
 export function Navbar() {
   return (

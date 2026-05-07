@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { format } from 'date-fns';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardHeader } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Search, Download, FileText, BadgeCheck, AlertCircle, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
@@ -26,23 +26,12 @@ type AttendanceRecord = {
 export default function HistoryPage() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [dateFilter, setDateFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [loading, setLoading] = useState(true);
   
   const supabase = createClient();
 
-  useEffect(() => {
-    // Default to today
-    setDateFilter(format(new Date(), 'yyyy-MM-dd'));
-  }, []);
-
-  useEffect(() => {
-    if (dateFilter) {
-      fetchRecords();
-    }
-  }, [dateFilter]);
-
-  const fetchRecords = async () => {
+  const fetchRecords = useCallback(async () => {
     setLoading(true);
     
     // Calculate start and end of the selected date
@@ -67,7 +56,16 @@ export default function HistoryPage() {
     }
     
     setLoading(false);
-  };
+  }, [dateFilter, supabase]);
+
+  useEffect(() => {
+    if (dateFilter) {
+      const timer = setTimeout(() => {
+        fetchRecords();
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [dateFilter, fetchRecords]);
 
   const filteredRecords = records.filter(record => {
     const query = searchQuery.toLowerCase();

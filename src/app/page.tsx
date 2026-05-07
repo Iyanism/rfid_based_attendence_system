@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { format } from 'date-fns';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,18 +24,7 @@ export default function LiveAttendancePage() {
   const [lastScanned, setLastScanned] = useState<AttendanceRecord | null>(null);
   const supabase = createClient();
 
-  useEffect(() => {
-    fetchRecords();
-    
-    // Polling every 3 seconds
-    const interval = setInterval(() => {
-      fetchRecords();
-    }, 3000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const fetchRecords = async () => {
+  const fetchRecords = useCallback(async () => {
     // Get today's start of day in UTC roughly
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
@@ -73,7 +62,23 @@ export default function LiveAttendancePage() {
         });
       }
     }
-  };
+  }, [supabase]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchRecords();
+    }, 0);
+    
+    // Polling every 3 seconds
+    const interval = setInterval(() => {
+      fetchRecords();
+    }, 3000);
+
+    return () => {
+      clearTimeout(timer);
+      clearInterval(interval);
+    };
+  }, [fetchRecords]);
 
   const getStatusBadge = (status: string) => {
     if (status === 'present') {
