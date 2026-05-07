@@ -24,12 +24,38 @@ export async function POST(request: Request) {
 
     // 2. Parse payload
     const body = await request.json();
-    const { rfid_uid, student_id, student_name, device_id, timestamp } = body;
+    const { rfid_uid, device_id, timestamp } = body;
 
-    if (!rfid_uid || !student_id || !student_name) {
+    if (!rfid_uid) {
       return NextResponse.json(
-        { error: 'Missing required fields (rfid_uid, student_id, student_name)' },
+        { error: 'Missing required field (rfid_uid)' },
         { status: 400 }
+      );
+    }
+
+    // 2.1 Lookup student details from the database
+    const { data: student, error: studentError } = await supabaseAdmin
+      .from('students')
+      .select('student_id, full_name, class_name')
+      .eq('rfid_uid', rfid_uid)
+      .single();
+
+    if (studentError || !student) {
+      console.warn(`Scan for unknown RFID: ${rfid_uid}`);
+      // Optionally record unknown scans
+      await supabaseAdmin.from('attendance').insert({
+        rfid_uid,
+        student_id: 'UNKNOWN',
+        student_name: 'Unknown Student',
+        class_name: 'N/A',
+        device_id: device_id || 'UNKNOWN',
+        scan_time: timestamp || new Date().toISOString(),
+        status: 'invalid',
+      });
+      
+      return NextResponse.json(
+        { error: 'Student not found for this RFID' },
+        { status: 404 }
       );
     }
 
@@ -54,8 +80,9 @@ export async function POST(request: Request) {
         .from('attendance')
         .insert({
           rfid_uid,
-          student_id,
-          student_name,
+          student_id: student.student_id,
+          student_name: student.full_name,
+          class_name: student.class_name,
           device_id: device_id || 'UNKNOWN',
           scan_time: timestamp || new Date().toISOString(),
           status: 'duplicate',
@@ -74,8 +101,9 @@ export async function POST(request: Request) {
       .from('attendance')
       .insert({
         rfid_uid,
-        student_id,
-        student_name,
+        student_id: student.student_id,
+        student_name: student.full_name,
+        class_name: student.class_name,
         device_id: device_id || 'UNKNOWN',
         scan_time: timestamp || new Date().toISOString(),
         status: 'present',
@@ -88,7 +116,7 @@ export async function POST(request: Request) {
 
     // 5. Return success
     return NextResponse.json(
-      { message: 'Attendance recorded successfully', status: 'present' },
+      { message: `Attendance recorded for ${student.full_name}`, status: 'present' },
       { status: 201 }
     );
 

@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS public.students (
     student_id TEXT UNIQUE NOT NULL,
     full_name TEXT NOT NULL,
     rfid_uid TEXT UNIQUE NOT NULL,
+    class_name TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -24,6 +25,7 @@ CREATE TABLE IF NOT EXISTS public.attendance (
     student_id TEXT NOT NULL,
     student_name TEXT NOT NULL,
     rfid_uid TEXT NOT NULL,
+    class_name TEXT,
     device_id TEXT,
     scan_time TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     status TEXT NOT NULL, -- e.g., 'present', 'duplicate', 'invalid'
@@ -43,6 +45,10 @@ ALTER TABLE public.attendance ENABLE ROW LEVEL SECURITY;
 -- Create policies (Allowing read access for authenticated users, or anon if using public dashboard)
 -- We will allow public reads for this lightweight dashboard, but you can restrict it to authenticated users.
 CREATE POLICY "Allow public read access on students" ON public.students FOR SELECT USING (true);
+CREATE POLICY "Allow public insert access on students" ON public.students FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update access on students" ON public.students FOR UPDATE USING (true);
+CREATE POLICY "Allow public delete access on students" ON public.students FOR DELETE USING (true);
+
 CREATE POLICY "Allow public read access on devices" ON public.devices FOR SELECT USING (true);
 CREATE POLICY "Allow public read access on attendance" ON public.attendance FOR SELECT USING (true);
 

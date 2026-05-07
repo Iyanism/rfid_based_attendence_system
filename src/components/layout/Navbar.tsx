@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Activity, Clock, History } from 'lucide-react';
+import { Activity, Clock, History, Users } from 'lucide-react';
 
 export function Navbar() {
   return (
@@ -28,6 +28,13 @@ export function Navbar() {
           >
             <History className="h-4 w-4" />
             History
+          </Link>
+          <Link
+            href="/students"
+            className="flex items-center gap-2 text-slate-600 hover:text-blue-600 transition-colors"
+          >
+            <Users className="h-4 w-4" />
+            Students
           </Link>
         </div>
       </div>

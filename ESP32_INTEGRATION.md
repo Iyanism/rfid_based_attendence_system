@@ -10,11 +10,11 @@ This guide explains how to connect your ESP32 RFID scanner to the Next.js Attend
 
 ## Example Payload
 
+The ESP32 now only needs to send the `rfid_uid` (and optionally `device_id`). The system will automatically look up the student's name, ID, and class from the internal student database.
+
 ```json
 {
   "rfid_uid": "A1B2C3D4",
-  "student_id": "STU001",
-  "student_name": "John Doe",
   "device_id": "ROOM101-ESP32"
 }
 ```
@@ -50,13 +50,13 @@ void loop() {
   // Simulate RFID scan logic here.
   // if (newCardScanned()) {
   //    String uid = getCardUID();
-  //    sendAttendanceRecord(uid, "STU123", "Alice Smith");
+  //    sendAttendanceRecord(uid);
   // }
   
   delay(1000);
 }
 
-void sendAttendanceRecord(String rfid_uid, String student_id, String student_name) {
+void sendAttendanceRecord(String rfid_uid) {
   if (WiFi.status() == WL_CONNECTED) {
     HTTPClient http;
     http.begin(apiUrl);
@@ -66,8 +66,6 @@ void sendAttendanceRecord(String rfid_uid, String student_id, String student_nam
     
     // Construct JSON payload
     String payload = "{\"rfid_uid\":\"" + rfid_uid + "\",";
-    payload += "\"student_id\":\"" + student_id + "\",";
-    payload += "\"student_name\":\"" + student_name + "\",";
     payload += "\"device_id\":\"" + String(deviceId) + "\"}";
     
     int httpResponseCode = http.POST(payload);
